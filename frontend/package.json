@@ -42,6 +42,6 @@
     "y-codemirror.next": "^0.3.6",
     "y-indexeddb": "^9.0.12",
     "y-websocket": "^3.1.0",
-    "yjs": "^13.6.30"
+    "yjs": "^13.6.33"
   }
 }

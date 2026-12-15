@@ -19,7 +19,7 @@
   },
   "dependencies": {
     "@arminmajerie/dockview-solid": "^5.0.6",
-    "@codemirror/autocomplete": "^6.20.1",
+    "@codemirror/autocomplete": "^6.20.4",
     "@codemirror/commands": "^6.10.3",
     "@codemirror/language": "^6.12.3",
     "@codemirror/language-data": "^6.5.2",

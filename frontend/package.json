@@ -28,7 +28,7 @@
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.2",
     "@kobalte/core": "^0.13.15",
-    "@lezer/common": "^1.5.2",
+    "@lezer/common": "^1.5.7",
     "@lezer/highlight": "^1.2.3",
     "@lezer/markdown": "^1.6.3",
     "@replit/codemirror-vim": "^6.3.0",

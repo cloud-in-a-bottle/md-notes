@@ -18,7 +18,7 @@
     "vitest": "^4.1.12"
   },
   "dependencies": {
-    "@arminmajerie/dockview-solid": "^5.0.0",
+    "@arminmajerie/dockview-solid": "^5.0.6",
     "@codemirror/autocomplete": "^6.20.1",
     "@codemirror/commands": "^6.10.3",
     "@codemirror/language": "^6.12.3",

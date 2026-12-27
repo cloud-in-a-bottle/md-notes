@@ -80,6 +80,20 @@ describe('fold persistence path serialization', () => {
     expect(currentFoldedPaths(fresh.state)).toEqual(paths);
   });
 
+  it('restores nested folds alongside a later sibling', () => {
+    // Nested folds are saved after their outer siblings, not in document order, but CodeMirror
+    // throws unless the folds in one dispatch are sorted.
+    const doc = '# A\n\n## A1\n\ntext\n\n# B\n\ntext\n';
+    const view = makeFakeView(makeState(doc));
+    applyPaths(view, [['# A'], ['# B'], ['# A', '## A1']]);
+    const saved = currentFoldedPaths(view.state);
+    expect(saved).toHaveLength(3);
+
+    const fresh = makeFakeView(makeState(doc));
+    applyPaths(fresh, saved);
+    expect(currentFoldedPaths(fresh.state)).toEqual(saved);
+  });
+
   it('drops folds whose heading no longer exists in the doc', () => {
     const original = '# Top\n## A\nstuff\n## B\nmore\n';
     const view = makeFakeView(makeState(original));

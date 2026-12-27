@@ -138,15 +138,18 @@ function applyPaths(view: EditorView, paths: string[][]): void {
   const byPath = new Map<string, HeadingInfo>();
   for (const h of headings) byPath.set(h.path.join(PATH_SEP), h);
 
-  const effects = [];
+  const ranges = [];
   for (const p of paths) {
     const h = byPath.get(p.join(PATH_SEP));
     if (!h) continue;
     const range = foldable(view.state, h.lineFrom, h.lineTo);
     if (!range) continue;
-    effects.push(foldEffect.of(range));
+    ranges.push(range);
   }
-  if (effects.length) view.dispatch({ effects });
+  // CodeMirror throws unless the folds in one dispatch are sorted, and saved paths aren't in document
+  // order when folds are nested (or once headings have been moved).
+  ranges.sort((a, b) => a.from - b.from);
+  if (ranges.length) view.dispatch({ effects: ranges.map((r) => foldEffect.of(r)) });
 }
 
 class FoldPersistencePlugin {

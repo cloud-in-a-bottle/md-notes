@@ -8,6 +8,7 @@ import shutil
 from pathlib import Path
 
 from server.core import crdt_store
+from server.core import history_paths
 
 
 class InvalidVaultName(Exception):
@@ -62,12 +63,15 @@ def rename_vault(vault_path: Path, old_name: str, new_name: str) -> str:
         raise VaultAlreadyExists(new_name)
     old_dir.rename(new_dir)
     crdt_store.rename_dir(vault_path, old_name, new_name)
+    history_paths.rename_repo(vault_path, old_name, new_name)
     return new_name
 
 
 def delete_vault(vault_path: Path, name: str) -> None:
+    """Permanently delete a vault, including its autosave history."""
     vault_dir = vault_path / name
     if not vault_dir.is_dir():
         raise VaultNotFound(name)
     shutil.rmtree(vault_dir)
     crdt_store.delete_dir(vault_path, name)
+    history_paths.delete_repo(vault_path, name)

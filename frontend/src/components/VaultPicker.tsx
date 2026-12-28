@@ -67,7 +67,7 @@ export const VaultPicker: Component<Props> = (props) => {
                     onClick={(e) => {
                       e.stopPropagation();
                       const message = vault.owned
-                        ? `Delete vault "${vault.name}"? All files will be permanently deleted.`
+                        ? `Delete vault "${vault.name}"? All files and their history will be permanently deleted. This can't be undone.`
                         : `Disconnect shared vault "${vault.name}"? The files stay on the other instance.`;
                       if (confirm(message)) props.onRemove(vault);
                     }}

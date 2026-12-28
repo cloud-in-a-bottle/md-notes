@@ -22,6 +22,7 @@ from server.core.config import Config
 from server.core.db import add_connected_vault
 from server.core.db import delete_connected_vault
 from server.core.db import list_connected_vaults
+from server.core.history import HistoryManager
 from server.core.sync import SyncManager
 from server.core.vaults import create_vault
 from server.core.vaults import delete_vault
@@ -67,14 +68,18 @@ class VaultsController(Controller):
         self, request: Request[Any, Any, Any], vault_name: FromPath[str], data: VaultBody, config: Config
     ) -> Vault:
         manager: SyncManager = request.app.state.sync_manager
-        await manager.close_rooms(vault_name, save=True, reason="Vault renamed")
-        return owned_vault(config, rename_vault(config.vault_path, vault_name, data.name))
+        history: HistoryManager = request.app.state.history_manager
+        async with history.lock:
+            await manager.close_rooms(vault_name, save=True, reason="Vault renamed")
+            return owned_vault(config, rename_vault(config.vault_path, vault_name, data.name))
 
     @delete("/{vault_name:str}", status_code=200)
     async def remove(self, request: Request[Any, Any, Any], vault_name: FromPath[str], config: Config) -> OkResponse:
         manager: SyncManager = request.app.state.sync_manager
-        await manager.close_rooms(vault_name, save=False, reason="Vault deleted")
-        delete_vault(config.vault_path, vault_name)
+        history: HistoryManager = request.app.state.history_manager
+        async with history.lock:
+            await manager.close_rooms(vault_name, save=False, reason="Vault deleted")
+            delete_vault(config.vault_path, vault_name)
         return OkResponse()
 
     # ── Connections to vaults shared from other instances ───────────────

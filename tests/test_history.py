@@ -1,6 +1,8 @@
-import asyncio
 import subprocess
+from collections.abc import Callable
+from collections.abc import Coroutine
 from pathlib import Path
+from typing import Any
 
 import pytest
 from litestar.testing import TestClient
@@ -16,6 +18,8 @@ from server.core.vaults import rename_vault
 from server.web.app import create_app
 
 OWNER = {"x-openhost-is-owner": "true"}
+
+RunAsync = Callable[[Coroutine[Any, Any, Any]], Any]
 
 
 def git(repo: Path, *args: str) -> str:
@@ -62,14 +66,14 @@ def shared(vaults: Path) -> Path:
 # ── Autosave ──────────────────────────────────────────────────────────────
 
 
-def test_autosave_keeps_vaults_separate(vaults: Path) -> None:
+def test_autosave_keeps_vaults_separate(vaults: Path, run_async: RunAsync) -> None:
     write(vaults / "a" / "note.md", "a1")
     write(vaults / "a" / "skip.txt", "no")
     write(vaults / "b" / "note.md", "b1")
     manager = HistoryManager(vaults)
-    asyncio.run(manager._autosave())
+    run_async(manager._autosave())
     write(vaults / "a" / "note.md", "a2")
-    asyncio.run(manager._autosave())
+    run_async(manager._autosave())
 
     a, b = repo_dir(vaults, "a"), repo_dir(vaults, "b")
     assert git(a, "ls-tree", "-r", "--name-only", "HEAD") == "note.md"
@@ -80,23 +84,23 @@ def test_autosave_keeps_vaults_separate(vaults: Path) -> None:
     assert sorted(p.name for p in (vaults / "a").iterdir()) == ["note.md", "skip.txt"]
 
 
-def test_autosave_survives_one_broken_vault(vaults: Path) -> None:
+def test_autosave_survives_one_broken_vault(vaults: Path, run_async: RunAsync) -> None:
     write(vaults / "a" / "note.md", "a")
     write(vaults / "b" / "note.md", "b")
     write(repo_dir(vaults, "a") / "junk", "not a repo")
-    asyncio.run(HistoryManager(vaults)._autosave())
+    run_async(HistoryManager(vaults)._autosave())
     assert git(repo_dir(vaults, "b"), "show", "HEAD:note.md") == "b"
 
 
-def test_history_follows_rename_and_delete(vaults: Path) -> None:
+def test_history_follows_rename_and_delete(vaults: Path, run_async: RunAsync) -> None:
     write(vaults / "a" / "note.md", "a1")
     manager = HistoryManager(vaults)
-    asyncio.run(manager._autosave())
+    run_async(manager._autosave())
     write(repo_dir(vaults, "b") / "stale", "x")
 
     rename_vault(vaults, "a", "b")
     write(vaults / "b" / "note.md", "a2")
-    asyncio.run(manager._autosave())
+    run_async(manager._autosave())
     assert not repo_dir(vaults, "a").exists()
     assert git(repo_dir(vaults, "b"), "rev-list", "--count", "HEAD") == "2"
 
@@ -105,13 +109,13 @@ def test_history_follows_rename_and_delete(vaults: Path) -> None:
 
     create_vault(vaults, "b")
     write(vaults / "b" / "new.md", "new")
-    asyncio.run(manager._autosave())
+    run_async(manager._autosave())
     assert git(repo_dir(vaults, "b"), "rev-list", "--count", "HEAD") == "1"
 
 
-def test_vault_api_moves_and_removes_history(vaults: Path, tmp_path: Path) -> None:
+def test_vault_api_moves_and_removes_history(vaults: Path, tmp_path: Path, run_async: RunAsync) -> None:
     write(vaults / "a" / "note.md", "a1")
-    asyncio.run(HistoryManager(vaults)._autosave())
+    run_async(HistoryManager(vaults)._autosave())
     with TestClient(app=create_app(Config(vault_path=vaults, db_path=tmp_path / "main.db"))) as client:
         assert client.patch("/api/vaults/a", json={"name": "b"}, headers=OWNER).status_code == 200
         assert repo_dir(vaults, "b").exists() and not repo_dir(vaults, "a").exists()
@@ -145,13 +149,13 @@ def test_split_leaves_no_trace_of_other_vaults(vaults: Path, shared: Path) -> No
     assert not repo_dir(vaults, "gone").exists()
 
 
-def test_autosave_continues_after_split(vaults: Path, shared: Path) -> None:
+def test_autosave_continues_after_split(vaults: Path, shared: Path, run_async: RunAsync) -> None:
     split_shared_repo(vaults)
     manager = HistoryManager(vaults)
-    asyncio.run(manager._autosave())
+    run_async(manager._autosave())
     assert git(repo_dir(vaults, "work"), "rev-list", "--count", "HEAD") == "2"
     write(vaults / "work" / "sub" / "w.md", "work three")
-    asyncio.run(manager._autosave())
+    run_async(manager._autosave())
     assert git(repo_dir(vaults, "work"), "log", "--format=", "--name-status", "-1") == "M\tsub/w.md"
 
 
@@ -188,8 +192,8 @@ def test_split_with_no_commits(vaults: Path) -> None:
     assert not repo_dir(vaults, "a").exists()
 
 
-def test_split_keeps_an_existing_vault_repo(vaults: Path, shared: Path) -> None:
-    asyncio.run(HistoryManager(vaults)._autosave())
+def test_split_keeps_an_existing_vault_repo(vaults: Path, shared: Path, run_async: RunAsync) -> None:
+    run_async(HistoryManager(vaults)._autosave())
     before = git(repo_dir(vaults, "work"), "rev-parse", "HEAD")
     split_shared_repo(vaults)
     assert git(repo_dir(vaults, "work"), "rev-parse", "HEAD") == before
